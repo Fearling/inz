@@ -114,24 +114,32 @@ int main(void)
   //HAL_GPIO_WritePin(           );
 
 
-  engineInit();                 // raz, na starcie main()
+  //engineInit();                 // raz, na starcie main()
   //test();
-  move(200, 1, 1);              // silnik 1, do przodu, 200 mikrokroków
-  move(200, 1, 0);               // silnik 1, do tyłu, 200 mikrokroków
-  move(200, 2, 1);               // silnik 2, do przodu
+  //move(200, 1, 1);              // silnik 1, do przodu, 200 mikrokroków
+  //move(200, 1, 0);               // silnik 1, do tyłu, 200 mikrokroków
+  //move(200, 2, 1);               // silnik 2, do przodu
+  i2c_flash_test();
+  i2c_cam_init_test();
+  i2c_camera_init_test();
+
+  HAL_Delay(100);
 
 
+  arducam_spi_test();
+  arducam_spi_test();
+  arducam_check_version();
   arducam_check_version();
 
   HAL_Delay(100);
-  i2c_flash_test();
-  i2c_cam_init_test();
-  i2c_camera_init_test();      /* pelna konfiguracja JPEG + kontrast */
+  //i2c_flash_test();     /* pelna konfiguracja JPEG + kontrast */
   HAL_Delay(1000);              /* stabilizacja po pelnej inicjalizacji */
 
   arducam_check_version();      /* powinno pokazac 0x40 */
   arducam_spi_test();           /* powinno pokazac before=0x00 after=0x55 */
 
+  arducam_capture_photo(&huart2);
+  HAL_Delay(1000);
   arducam_capture_photo(&huart2);
   /* USER CODE END 2 */
 
@@ -405,6 +413,8 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
   /* USER CODE END MX_GPIO_Init_2 */
+
+  HAL_GPIO_WritePin(SPI1_CS_GPIO_Port, SPI1_CS_Pin, GPIO_PIN_SET);
 }
 
 /* USER CODE BEGIN 4 */

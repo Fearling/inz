@@ -12,6 +12,23 @@ const sensor_reg OV2640_enable_sde[] = {
     {0xFF, 0x00},
     {0x86, 0x1D},
 };
+
+const sensor_reg OV2640_colorbar[] = {
+    {0xFF, 0x01},   // bank sensora
+    {0x12, 0x42},   // COM7: 0x40 (SVGA, jak w Twoich tablicach) | 0x02 (color bar)
+};
+
+const sensor_reg OV2640_contrast_min[] = {
+    {0xFF, 0x00},
+    {0x7C, 0x00},
+    {0x7D, 0x04},
+    {0x7C, 0x07},
+    {0x7D, 0x20},
+    {0x7D, 0x18},   // wzmocnienie kontrastu: 0x28 (max) -> 0x18 (min)
+    {0x7D, 0x34},   // offset: 0x0c (max) -> 0x34 (min)
+    {0x7D, 0x06},
+};
+
 const sensor_reg OV2640_contrast_max[] = {
     {0xFF, 0x00},
     {0x7C, 0x00},
@@ -20,6 +37,17 @@ const sensor_reg OV2640_contrast_max[] = {
     {0x7D, 0x20},
     {0x7D, 0x28},
     {0x7D, 0x0c},
+    {0x7D, 0x06},
+};
+
+const sensor_reg OV2640_contrast_neutral[] = {
+    {0xFF, 0x00},
+    {0x7C, 0x00},
+    {0x7D, 0x04},
+    {0x7C, 0x07},
+    {0x7D, 0x20},
+    {0x7D, 0x20},   /* poziom 0 (było 0x28 przy +2) */
+    {0x7D, 0x20},   /* poziom 0 (było 0x0C przy +2) */
     {0x7D, 0x06},
 };
 
@@ -76,6 +104,20 @@ const sensor_reg OV2640_YUV422[] = {
 const sensor_reg OV2640_JPEG[] = {
     {0xe0, 0x14}, {0xe1, 0x77}, {0xe5, 0x1f}, {0xd7, 0x03}, {0xda, 0x10},
     {0xe0, 0x00}, {0xFF, 0x01}, {0x04, 0x08},
+};
+
+/* ---- KROK 0 (z ArduCAM_Init): wybór banku 1 + reset sensora COM7=0x80,
+   wykonywany PRZED OV2640_JPEG_INIT w oryginalnej bibliotece ArduCAM ---- */
+const sensor_reg OV2640_sensor_reset[] = {
+    {0xff, 0x01},
+    {0x12, 0x80},
+};
+
+/* ---- KROK pośredni (z ArduCAM_Init): ponowny wybór banku 1 + reset rej. 0x15,
+   wykonywany PO OV2640_JPEG a PRZED OV2640_320x240_JPEG ---- */
+const sensor_reg OV2640_bank1_reg15_reset[] = {
+    {0xff, 0x01},
+    {0x15, 0x00},
 };
 
 /* ---- KROK 4: rozdzielczość 320x240 ---- */
@@ -143,15 +185,28 @@ void i2c_camera_init_test()
 {
 	i2c_cam_init_test();   /* sprawdzenie ID, jak dotychczas */
 
+	/* KROK 0 (z ArduCAM_Init, brakowało tego) - wybór banku 1 + reset COM7 */
+	apply_regs_i2c(OV2640_sensor_reset, sizeof(OV2640_sensor_reset)/sizeof(sensor_reg));
+
 	apply_regs_i2c(OV2640_JPEG_INIT, sizeof(OV2640_JPEG_INIT)/sizeof(sensor_reg));
 	HAL_Delay(30);   /* sensor potrzebuje chwili po dużej sekwencji init */
 
 	apply_regs_i2c(OV2640_YUV422, sizeof(OV2640_YUV422)/sizeof(sensor_reg));
 	apply_regs_i2c(OV2640_JPEG, sizeof(OV2640_JPEG)/sizeof(sensor_reg));
+
+	/* KROK pośredni (z ArduCAM_Init, brakowało tego) - ponowny wybór banku 1
+	   + reset rej. 0x15, PRZED ustawieniem rozdzielczości */
+	apply_regs_i2c(OV2640_bank1_reg15_reset, sizeof(OV2640_bank1_reg15_reset)/sizeof(sensor_reg));
+
 	apply_regs_i2c(OV2640_320x240_JPEG, sizeof(OV2640_320x240_JPEG)/sizeof(sensor_reg));
 
-	/* Twoje istniejące ustawienia kontrastu możesz dodać na końcu: */
-	apply_regs_i2c(OV2640_contrast_max, sizeof(OV2640_contrast_max)/sizeof(sensor_reg));
+	/* Poniższe NIE jest częścią sekwencji ArduCAM_Init z biblioteki -
+	   to Twoje własne dodatkowe ustawienie kontrastu. Zostawiam je,
+	   bo już u Ciebie działało, ale wykonuje się PO odtworzeniu
+	   dokładnej sekwencji z biblioteki, nie zamiast niej. */
+	apply_regs_i2c(OV2640_contrast_min, sizeof(OV2640_contrast_min)/sizeof(sensor_reg));
+
+	//apply_regs_i2c(OV2640_colorbar,     sizeof(OV2640_colorbar)/sizeof(sensor_reg));
 	HAL_Delay(1000);
 }
 

@@ -111,7 +111,7 @@ void move(uint16_t steps, uint8_t engine, uint8_t dir)
 void test(void){
 	//pulseStep(STEP1_GPIO_Port, STEP1_Pin);
 	HAL_GPIO_WritePin(STEP1_GPIO_Port, STEP1_Pin, GPIO_PIN_SET);
-	HAL_Delay(100);
+	HAL_Delay(10);
 	HAL_GPIO_WritePin(STEP1_GPIO_Port, STEP1_Pin, GPIO_PIN_RESET);
-	HAL_Delay(100);
+	HAL_Delay(10);
 }
